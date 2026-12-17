@@ -1,0 +1,150 @@
+.projects, .project-preview {
+  background: #f7f3ed;
+  color: #502e20;
+  isolation: isolate;
+}
+
+.projects {
+  touch-action: manipulation;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  position: relative;
+  overflow: hidden;
+  height: 100svh;
+  min-height: 650px;
+  padding: clamp(24px, 4.2svh, 58px) 0 clamp(24px, 4.5svh, 62px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.projects::after, .project-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: url('./paper.svg');
+  mix-blend-mode: multiply;
+  opacity: .12;
+}
+.pencil-filter { position: absolute; }
+.projects svg, .project-preview svg { display: block; overflow: visible; stroke-linecap: round; stroke-linejoin: round; }
+.blocks-intro { text-align: center; position: relative; }
+.blocks-intro h2 { margin: 0; }
+.project-title { width: min(72vw, clamp(300px, 47svh, 510px)); margin: auto; }
+.blocks-intro p {
+  margin: clamp(10px, 1.6svh, 20px) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  font: 500 clamp(14px, 1.8svh, 19px)/1.5 "STKaiti", "KaiTi", serif;
+  letter-spacing: .065em;
+}
+.blocks-intro i {
+  background: #f38921;
+  width: .35em;
+  height: .35em;
+  border-radius: 50%;
+}
+.block-stage {
+  position: relative;
+  width: min(94%, 1680px, 187svh);
+  margin-top: clamp(12px, 2.6svh, 32px);
+}
+.scenery { pointer-events: none; }
+.scenery > * { position: absolute; }
+.plane { width: min(18%, 28svh); left: 6%; top: 10%; }
+.cloud { width: min(14%, 20svh); right: 9%; top: 7%; transform: rotate(4deg); }
+.ground { width: 100%; height: 52px; bottom: -26px; }
+.block-cat { width: min(7.6%, 10.5svh); left: 9%; bottom: 1px; mix-blend-mode: multiply; }
+.sprout { width: min(7%, 10svh); right: 9%; bottom: -4px; }
+.block-cat, .sprout { transition: opacity .2s; }
+.rebuilding .block-cat, .rebuilding .sprout { opacity: 0; }
+.project-block, .landing {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  display: block;
+}
+.project-block {
+  cursor: grab;
+  touch-action: none;
+  z-index: 1;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  outline-offset: 6px;
+}
+.project-block svg {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  transition: filter .16s ease;
+}
+.project-block:focus-visible { outline: 3px dashed #874127; z-index: 2; }
+.portrait-castle .beam-number { transform: rotate(90deg) scale(.86); transform-origin: 27px 19px; }
+@media (hover:hover) {
+  .project-block:hover { z-index: 2; }
+  .project-block:hover svg { filter: brightness(1.08); }
+}
+.project-block.is-dragging { cursor: grabbing; z-index: 3; }
+.project-block.is-dragging svg { filter: drop-shadow(3px 8px 1px #5e341e33); }
+.landing {
+  border: 2px dashed #956a4a;
+  background: #f5b14433;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.landing[hidden] { display: none; }
+.blocks-reset, .preview-content a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #fffcf0;
+  border: 2px solid #502e20;
+  box-shadow: 2px 3px #502e20;
+  border-radius: 46% 50% 42% 54% / 65% 70% 60% 64%;
+  padding: 10px 23px;
+  color: #502e20;
+  cursor: pointer;
+  font: 600 15px/1.4 "STKaiti", "KaiTi", serif;
+  letter-spacing: .08em;
+  transition: transform .18s, background .18s;
+}
+.blocks-reset { margin-top: clamp(34px, 5.8svh, 76px); }
+.blocks-reset:hover, .preview-content a:hover { background: #ffce43; transform: rotate(-2deg); }
+.blocks-reset:active, .preview-content a:active { box-shadow: none; transform: translate(2px, 3px); }
+
+html:has(.project-preview[open]) { overflow: hidden; }
+.project-preview {
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+}
+.preview-content {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100px 15px 50px;
+}
+.preview-art { width: min(42vw, 190px); transform: rotate(-5deg); }
+.preview-content p { font: 500 15px 'DM Mono', monospace; letter-spacing: .12em; margin: 36px 0 15px; }
+.preview-content h2 { font: bold 48px/1.3 "STKaiti", "KaiTi", serif; letter-spacing: .05em; margin: 0 0 40px; }
+
+@media (max-aspect-ratio: 6/5) {
+  .blocks-intro p { gap: .65em; font-size: clamp(12px, 3.4vw, 16px); letter-spacing: .01em; }
+  .projects { height: clamp(550px, 100svh, 205vw); min-height: 0; padding: 8svh 0; }
+  .block-stage { width: 96%; }
+  .block-cat, .projects .sprout { display: none; }
+  .ground { height: 32px; bottom: -16px; }
+  .plane { left: 2%; top: 13%; width: 22%; }
+  .cloud { right: 5%; top: 16%; width: 18%; }
+}

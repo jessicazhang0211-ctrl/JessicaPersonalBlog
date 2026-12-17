@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ProjectBlocks from './ProjectBlocks'
 
 const fallbackPosts = [
   {
@@ -34,14 +35,10 @@ function App() {
   }, [])
 
   useEffect(() => {
-    let lastScrollY = window.scrollY
     const handleScroll = () => {
-      const currentScrollY = window.scrollY
-      const disappearThreshold = window.innerHeight * 0.6
-      if (currentScrollY > disappearThreshold && currentScrollY > lastScrollY) setSceneScrolled(true)
-      if (currentScrollY <= 10) setSceneScrolled(false)
-      lastScrollY = currentScrollY
+      setSceneScrolled(window.scrollY > window.innerHeight * 0.6)
     }
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
@@ -69,11 +66,13 @@ function App() {
           <img className="scene-layer people" src="/picture/people.png" alt="" />
           <img className="scene-layer quote-text" src="/picture/quote-text.png" alt="I know that I know nothing — Socrates" />
         </div>
-        <a className="scroll-hint" href="#posts" aria-label="向下查看文章">
+        <a className="scroll-hint" href="#projects" aria-label="向下查看项目积木">
           <span>SCROLL</span>
           <strong>↓</strong>
         </a>
       </section>
+
+      <ProjectBlocks />
 
       <section className="posts-section shell" id="posts">
         <div className="section-heading">
