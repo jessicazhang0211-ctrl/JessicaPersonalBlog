@@ -46,7 +46,7 @@ test('a centred beam stays level, and pulling its support makes it fall', () => 
   settle(sim)
   assert.ok(Math.abs(position(top).angle) < 1)
   sim.grab(base)
-  sim.drag(base, -460, 230)
+  sim.drag(-460, 230)
   for (let i = 0; i < 120; i++) sim.step()
   assert.ok(position(top).y < beam.h / 2 + 2)
   assert.ok(Math.abs(projectDrop(sim.blocks, base, desktop).drop - (230 - cube.h / 2)) < 3)
@@ -67,6 +67,41 @@ test('a beam supported at just one corner tips to either side under gravity', ()
     assert.ok(sign * position(top).angle > 15)
     assert.ok(position(top).y < start.y - 40)
   }
+})
+
+test('opposite corners stay pinned and the mass swings below the pointer', () => {
+  for (const sign of [-1, 1]) {
+    const sim = createPlayground(desktop, [cube])
+    const [block] = sim.blocks
+    const anchor = sim.pickPoint(block, sign * cube.w * 0.4, cube.h * 0.9)
+    sim.grab(block, anchor)
+    const targetX = sign * 400
+    const targetY = desktop.h - 35
+    sim.drag(targetX, targetY)
+    for (let i = 0; i < 4 / timeStep; i++) sim.step()
+    const pin = block.body.getWorldPoint(anchor)
+    const centre = block.body.getWorldCenter()
+    assert.ok(Math.hypot(pin.x * 100 - targetX, pin.y * 100 - targetY) < 1)
+    assert.ok(Math.abs(pin.x - centre.x) < 0.03 && pin.y - centre.y > 0.65)
+    assert.ok(position(block).angle * sign < -40)
+    sim.release()
+    settle(sim)
+    assert.ok(position(block).y < cube.w)
+  }
+})
+
+test('a rotated beam can be picked up at the same local point and moved near the top edge', () => {
+  const sim = createPlayground(phone, [{ ...beam, y: 0, vertical: true }])
+  const [block] = sim.blocks
+  const anchor = sim.pickPoint(block, -25, beam.w - 12)
+  assert.ok(Math.abs(anchor.x * 100 - (beam.w / 2 - 12)) < 0.01)
+  assert.ok(Math.abs(anchor.y * 100 - 25) < 0.01)
+  sim.grab(block, anchor)
+  sim.drag(300, phone.h - 30)
+  for (let i = 0; i < 4 / timeStep; i++) sim.step()
+  const pin = block.body.getWorldPoint(anchor)
+  assert.ok(Math.abs(pin.y * 100 - (phone.h - 30)) < 1)
+  assert.ok(Math.abs(pin.x - block.body.getWorldCenter().x) < 0.04)
 })
 
 test('four taps rock the existing tower, then collisions drive a continuous fall', () => {

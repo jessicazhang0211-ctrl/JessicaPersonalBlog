@@ -8,6 +8,8 @@ import './projects.css'
 // stay mounted throughout a drag, a collapse and a visit to a project.
 function setupPlayground(section) {
   const stage = section.querySelector('.block-stage')
+  const intro = section.querySelector('.blocks-intro')
+  const resetButton = section.querySelector('.blocks-reset')
   const tiles = [...stage.querySelectorAll('.project-block')]
   const marker = stage.querySelector('.landing')
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -67,9 +69,13 @@ function setupPlayground(section) {
   }
 
   function resize() {
-    const { width, height } = stage.getBoundingClientRect()
+    const { width, height, bottom } = stage.getBoundingClientRect()
     const wasPortrait = bounds && isPortrait(bounds)
-    scale = Math.min(width / 1070, height / 690)
+    // Leave space for the heading in the starting layout only. The world
+    // itself includes the whole area above the pencil line.
+    const space = bottom - Math.max(intro.getBoundingClientRect().bottom, resetButton.getBoundingClientRect().bottom)
+    const castleHeight = isPortrait({ w: width, h: height }) ? 755 : 695
+    scale = Math.min(width / 1070, space / castleHeight)
     bounds = { w: width / scale, h: height / scale }
     projects.forEach((b, i) => {
       tiles[i].style.width = `${b.w * scale}px`
@@ -84,15 +90,24 @@ function setupPlayground(section) {
     paint()
   }
 
+  function pointerPosition(event) {
+    const rect = stage.getBoundingClientRect()
+    return {
+      x: (event.clientX - rect.left - rect.width / 2) / scale,
+      y: (rect.bottom - event.clientY) / scale,
+    }
+  }
+
   function start(event) {
     if (!event.isPrimary || event.button !== 0 || press) return
     suppressClick = false
     const tile = event.target.closest('.project-block')
     if (!tile) return
     const block = simulation.blocks[tiles.indexOf(tile)]
-    const { x, y } = position(block)
+    const { x, y } = pointerPosition(event)
+    const anchor = simulation.pickPoint(block, x, y)
     tile.setPointerCapture(event.pointerId)
-    press = { tile, block, id: event.pointerId, x: event.clientX, y: event.clientY, fromX: x, fromY: y }
+    press = { tile, block, anchor, id: event.pointerId, x: event.clientX, y: event.clientY }
   }
 
   function move(event) {
@@ -108,9 +123,10 @@ function setupPlayground(section) {
       tile.classList.add('is-dragging')
       marker.style.width = tile.style.width
       marker.style.height = tile.style.height
-      simulation.grab(block)
+      simulation.grab(block, press.anchor)
     }
-    simulation.drag(block, press.fromX + dx / scale, press.fromY - dy / scale)
+    const { x, y } = pointerPosition(event)
+    simulation.drag(x, y)
     play()
   }
 
@@ -139,6 +155,7 @@ function setupPlayground(section) {
   resize()
   const observer = new ResizeObserver(resize)
   observer.observe(stage)
+  observer.observe(intro)
   const listeners = { pointerdown: start, pointermove: move, pointerup: release,
     pointercancel: release, lostpointercapture: release, click }
   for (const [type, handler] of Object.entries(listeners)) section.addEventListener(type, handler)
@@ -193,7 +210,7 @@ export default function ProjectBlocks() {
         <PencilFilter />
         <header className="blocks-intro">
           <h2 aria-label="My Projects"><ProjectTitle /></h2>
-          <p>点击查看项目<i />拖动搭积木<i />连点空白处推倒</p>
+          <p>点击查看项目<i />拎住一角拖动<i />连点空白处推倒</p>
         </header>
         <div className="block-stage">
           <Scenery />

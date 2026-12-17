@@ -34,6 +34,7 @@ const woodDensity = 450 // kg/m³
 const thickness = 0.016 // m
 const wallLayer = 1
 const blockLayer = 2
+const freeDamping = { angularDamping: 0.65, linearDamping: 0.15 }
 const material = {
   density: woodDensity * thickness, friction: 0.58, restitution: 0.12,
   filterCategoryBits: blockLayer,
@@ -106,7 +107,7 @@ export function createPlayground(bounds, pieces = isPortrait(bounds) ? portraitP
     const body = world.createDynamicBody({
       position: Vec2(p.x / unit, (p.y + (p.vertical ? p.w : p.h) / 2) / unit),
       angle: p.vertical ? Math.PI / 2 : 0,
-      angularDamping: 0.65, linearDamping: 0.15, bullet: true,
+      ...freeDamping, bullet: true,
     })
     addShape(body, p)
     return { ...p, body }
@@ -118,24 +119,30 @@ export function createPlayground(bounds, pieces = isPortrait(bounds) ? portraitP
     else contact.resetFriction()
   })
 
-  // Lift one piece into the foreground so it can be pulled out of a stack.
-  // The other bodies immediately lose its support. Keep the walls active.
-  function grab(block) {
+  // Remember the exact spot on the piece, even if it rotates between
+  // pointer-down and crossing the drag threshold.
+  function pickPoint({ body }, x, y) {
+    return body.getLocalPoint(Vec2(x / unit, y / unit))
+  }
+
+  function grab({ body }, localPoint = body.getLocalCenter()) {
     shake = null
-    const { body, h } = block
+    // Lift it out of the stack while keeping the boundary collisions active.
     for (let f = body.getFixtureList(); f; f = f.getNext()) f.setFilterMaskBits(wallLayer)
-    const anchor = body.getWorldPoint(Vec2(0, h * 0.075 / unit))
+    // Dampen the pendulum without prescribing an angle. Gravity turns the
+    // centre of mass underneath the grip, including for asymmetric shapes.
+    body.setAngularDamping(11)
+    body.setLinearDamping(1.6)
     grip = world.createJoint(new MouseJoint({
-      bodyA: floor, bodyB: body, collideConnected: true, target: anchor,
-      maxForce: 420 * body.getMass(), frequencyHz: 10, dampingRatio: 0.9,
+      bodyA: floor, bodyB: body, collideConnected: true, target: body.getWorldPoint(localPoint),
+      maxForce: 420 * body.getMass(), frequencyHz: 14, dampingRatio: 0.95,
     }))
     body.setAwake(true)
   }
 
-  function drag(block, x, y) {
-    x = clamp(x, (bounds.w - block.w) / 2)
-    y = Math.min(bounds.h - block.h / 2, Math.max(block.h / 2, y))
-    grip.setTarget(Vec2(x / unit, (y + block.h * 0.075) / unit))
+  function drag(x, y) {
+    // Only limit the pointer. The walls constrain the rotated silhouette.
+    grip.setTarget(Vec2(clamp(x, bounds.w / 2) / unit, Math.min(bounds.h, Math.max(0, y)) / unit))
   }
 
   function release() {
@@ -150,6 +157,8 @@ export function createPlayground(bounds, pieces = isPortrait(bounds) ? portraitP
     for (let f = body.getFixtureList(); f; f = f.getNext()) f.setFilterMaskBits(wallLayer | blockLayer)
     world.destroyJoint(grip)
     grip = null
+    body.setAngularDamping(freeDamping.angularDamping)
+    body.setLinearDamping(freeDamping.linearDamping)
     const v = body.getLinearVelocity()
     body.setLinearVelocity(Vec2(clamp(v.x, 1.6), clamp(v.y, 1.6)))
     body.setAngularVelocity(clamp(body.getAngularVelocity(), 1.6))
@@ -193,16 +202,11 @@ export function createPlayground(bounds, pieces = isPortrait(bounds) ? portraitP
   function step() {
     if (slipTime > 0) slipTime -= timeStep
     if (shake) rock()
-    if (grip) {
-      const body = grip.getBodyB()
-      const angle = Math.atan2(Math.sin(body.getAngle()), Math.cos(body.getAngle()))
-      body.applyTorque(-body.getInertia() * (210 * angle + 20 * body.getAngularVelocity()))
-    }
     world.step(timeStep, 12, 6)
     return Boolean(shake || slipTime > 0 || blocks.some(({ body }) => body.isAwake()))
   }
 
-  return { blocks, grab, drag, release, resize, tap, step, get rocking() { return Boolean(shake) } }
+  return { blocks, pickPoint, grab, drag, release, resize, tap, step, get rocking() { return Boolean(shake) } }
 }
 
 // The SVG rotates about its box centre, which need not be its centre of mass.
